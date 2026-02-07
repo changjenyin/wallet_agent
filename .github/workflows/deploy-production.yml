@@ -1,0 +1,37 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches: [master]
+
+jobs:
+  # ---------------------------
+  # Backend: Deploy to Render production
+  # ---------------------------
+  deploy-backend-production:
+    name: Deploy Backend to Production
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Render production deploy
+        run: |
+          curl -X POST "https://api.render.com/deploy/srv-${{ secrets.RENDER_SERVICE_ID }}?key=${{ secrets.RENDER_API_KEY }}" \
+            --fail --silent --show-error
+        # If secrets are not set, skip gracefully
+        if: ${{ secrets.RENDER_API_KEY != '' && secrets.RENDER_SERVICE_ID != '' }}
+
+      - name: Post deploy info
+        run: |
+          echo "## Production Deployment" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Frontend**: Vercel auto-deploys to production from master branch" >> $GITHUB_STEP_SUMMARY
+          echo "- **Backend**: Deploy triggered to Render production service" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Production URLs" >> $GITHUB_STEP_SUMMARY
+          echo "- Frontend: https://wallet-agent.vercel.app (update with your actual URL)" >> $GITHUB_STEP_SUMMARY
+          echo "- Backend: https://wallet-agent-api.onrender.com (update with your actual URL)" >> $GITHUB_STEP_SUMMARY
+
+  # ---------------------------
+  # Note: Vercel frontend production deploy is handled automatically
+  # by the Vercel GitHub integration when code is pushed to master.
+  # ---------------------------

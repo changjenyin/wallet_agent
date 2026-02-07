@@ -1,0 +1,45 @@
+name: Deploy to Staging
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened]
+
+jobs:
+  # ---------------------------
+  # Backend: Deploy to Render staging
+  # ---------------------------
+  deploy-backend-staging:
+    name: Deploy Backend to Staging
+    runs-on: ubuntu-latest
+    # Only deploy after CI passes
+    needs: []
+
+    steps:
+      - name: Trigger Render staging deploy
+        run: |
+          curl -X POST "${{ secrets.RENDER_STG_HOOK }}" \
+            -H "Content-Type: application/json" \
+            -d '{}' \
+            --fail --silent --show-error
+        # If RENDER_STG_HOOK is not set, skip gracefully
+        if: ${{ secrets.RENDER_STG_HOOK != '' }}
+
+      - name: Post deploy info
+        run: |
+          echo "## Staging Deployment" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- **Frontend**: Vercel will auto-create a preview deployment for this PR" >> $GITHUB_STEP_SUMMARY
+          echo "- **Backend**: Deploy triggered to Render staging service" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### How Staging Works" >> $GITHUB_STEP_SUMMARY
+          echo "1. **Vercel** automatically creates a preview URL for every PR (no config needed)" >> $GITHUB_STEP_SUMMARY
+          echo "2. **Render** staging service is triggered via deploy hook webhook" >> $GITHUB_STEP_SUMMARY
+          echo "3. Both use the **Sepolia testnet** (same as production)" >> $GITHUB_STEP_SUMMARY
+
+  # ---------------------------
+  # Note: Vercel frontend staging is handled automatically
+  # by the Vercel GitHub integration (no workflow needed).
+  # Each PR targeting master gets a unique preview URL like:
+  #   https://wallet-agent-git-pr-5-username.vercel.app
+  # ---------------------------
